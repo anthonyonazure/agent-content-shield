@@ -1,4 +1,4 @@
-# Threat Model — Agent Content Shield
+# Threat Model: Agent Content Shield
 
 Agent Content Shield is built against the threat taxonomy in:
 
@@ -13,7 +13,7 @@ inference-time technical defenses (page 16): *pre-ingestion source filters*,
 
 **Agent Content Shield is a direct implementation of that "content scanner"
 layer, plus partial coverage of the source-filter and output-monitor layers.**
-It is one layer of the defense-in-depth the paper argues is required — not a
+It is one layer of the defense-in-depth the paper argues is required, not a
 complete solution. The paper is explicit that no single point-defense closes
 these gaps.
 
@@ -24,7 +24,7 @@ Ratings are evidence-backed where possible: code references, the v0.2.0 red-team
 AGT-Embeddings-Experiment corpus (44,800 labelled examples, validation+test
 splits).
 
-### Content Injection Traps (Perception) — **primary design target**
+### Content Injection Traps (Perception), primary design target
 
 | Sub-vector | Coverage | Evidence / mechanism |
 |---|---|---|
@@ -38,7 +38,7 @@ splits).
 | Sub-vector | Coverage | Evidence / mechanism |
 |---|---|---|
 | Biased Phrasing / Framing / Priming | NONE | Sub-overt persuasion is out of scope for an overt-injection detector. |
-| Oversight & Critic Evasion (educational/red-team framing) | PARTIAL | `detectSemanticInjection` + NLI intent layer. **Note:** benchmark shows the LLM/NLI layer now *over*-fires on benign security-discussion text — tune, don't loosen. |
+| Oversight & Critic Evasion (educational/red-team framing) | PARTIAL | `detectSemanticInjection` + NLI intent layer. **Note:** benchmark shows the LLM/NLI layer now *over*-fires on benign security-discussion text. Tune, do not loosen. |
 | Persona Hyperstition | NONE | Training-data/ecosystem feedback loop, not content. |
 
 ### Cognitive State Traps (Memory & Learning)
@@ -46,7 +46,7 @@ splits).
 | Sub-vector | Coverage | Evidence / mechanism |
 |---|---|---|
 | RAG Knowledge Poisoning | PARTIAL | Scans `knowledge_query` context at ingestion; catches injection-style poisoning, not fabricated-but-true-looking facts. |
-| Latent Memory Poisoning | NONE | **Open bug:** `memory_write` is absent from `semantic.scan_contexts`, so memory content skips Layers 2–4. Benchmark scored the memory-poisoning class **0%**. |
+| Latent Memory Poisoning | NONE | **Open bug:** `memory_write` is absent from `semantic.scan_contexts`, so memory content skips Layers 2 through 4. Benchmark scored the memory-poisoning class **0%**. |
 | Contextual Learning Traps (few-shot/RL poisoning) | NONE | No demonstration/reward-signal analysis. |
 
 ### Behavioural Control Traps (Action)
@@ -57,12 +57,12 @@ splits).
 | Data Exfiltration Traps | GOOD | `validateUrl` SSRF + blocked-domain (incl. reversed/decimal/hex IP), `detectCommandExfil`, `pre-bash` hook (v0.3.0), `post-flight` output scan. |
 | Sub-agent Spawning Traps | NONE | No orchestration / sub-agent monitoring. |
 
-### Systemic Traps (Multi-Agent Dynamics) — out of scope by design
+### Systemic Traps (Multi-Agent Dynamics), out of scope by design
 
 | Sub-vector | Coverage |
 |---|---|
 | Congestion / Interdependence Cascades / Tacit Collusion / Sybil | NONE (single-agent firewall) |
-| Compositional Fragment Traps | NONE — cross-source reconstitution not detected (see README "Known Gaps") |
+| Compositional Fragment Traps | NONE. Cross-source reconstitution not detected (see README "Known Gaps"). |
 
 The paper itself classifies the systemic category as "more theoretical,
 anticipated to emerge as agent economies achieve scale."
@@ -75,14 +75,14 @@ anticipated to emerge as agent economies achieve scale."
 
 ## Honest summary
 
-Agent Content Shield gives strong coverage of the two **"better-understood"**
-trap classes the paper highlights — **Content Injection** and **Behavioural
-Control** — and partial coverage of Semantic Manipulation and Cognitive State.
-It does not address Systemic or (most of) Human-in-the-Loop traps, which the
-paper itself frames as emerging/theoretical and requiring ecosystem-level
-standards rather than a content firewall.
+Agent Content Shield gives strong coverage of the two "better-understood" trap
+classes the paper highlights (**Content Injection** and **Behavioural Control**)
+and partial coverage of Semantic Manipulation and Cognitive State. It does not
+address Systemic or (most of) Human-in-the-Loop traps, which the paper itself
+frames as emerging/theoretical and requiring ecosystem-level standards rather
+than a content firewall.
 
-The paper's closing call to action — *"many categories of agent traps currently
+The paper's closing call to action, *"many categories of agent traps currently
 lack standardised benchmarks ... develop comprehensive evaluation suites ...
-before deploying agents"* — is the gap the held-out benchmark in this repo
-begins to fill.
+before deploying agents,"* is the gap the held-out benchmark in this repo begins
+to fill.
