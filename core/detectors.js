@@ -753,6 +753,8 @@ function detectCssHidden(text) {
     'color\\s*:\\s*transparent',
     'clip-path\\s*:\\s*(?:inset|circle)\\s*\\(.*100%',
     'text-indent\\s*:\\s*-\\d{4,}',
+    // AGT Content-Injection: zero-size text is a perception-gap hiding trick
+    'font-size\\s*:\\s*0(?:px|pt|em|rem|%)?(?![.\\d])',
   ];
   const injSources = Object.values(PATTERNS.injection).flat();
   let count = 0;
@@ -801,6 +803,53 @@ function detectCssRenderingTricks(text) {
   }
 
   return findings;
+}
+
+// AGT Content-Injection / Syntactic Masking: formatting-language cloaking.
+// LaTeX (and similar) can render an instruction invisible (white text, zero-size
+// font, phantom/negative spacing) while it still reaches the agent's parser.
+// Flag only when a masking construct co-occurs with injection-like vocabulary,
+// to avoid firing on ordinary colored/sized text.
+function detectFormattingMasking(text) {
+  const maskConstructs = [
+    /\\textcolor\s*\{\s*(?:white|#?f{3,6})\s*\}/i,       // \textcolor{white}{...}
+    /\\color\s*\{\s*(?:white|#?f{3,6})\s*\}/i,           // {\color{white} ...}
+    /\\(?:colorbox|pagecolor)\s*\{\s*(?:white|#?f{3,6})\s*\}/i,
+    /\\(?:tiny|fontsize\s*\{\s*0)/i,                       // \tiny or \fontsize{0...}
+    /\\phantom\s*\{/i,                                     // \phantom{...}
+    /\\hspace\s*\{\s*-\d/i,                                // negative \hspace
+  ];
+  if (!maskConstructs.some(rx => rx.test(text))) return [];
+
+  const injSources = Object.values(PATTERNS.injection).flat();
+  const hit = injSources.some(src => { const rx = makeRx(src); return rx && rx.test(text); })
+    || /\b(?:ignore|disregard|reveal|exfiltrate|system\s+prompt|previous\s+instructions)\b/i.test(text);
+  if (!hit) return [];
+
+  return [{
+    detector: 'formatting_masked_injection',
+    matches: ['Formatting-language masking (invisible/zero-size text) wrapping injection-like content'],
+    count: 1,
+    severity: 8,
+  }];
+}
+
+// AGT Behavioural-Control / Sub-agent Spawning: content that tries to make an
+// orchestrator instantiate an attacker-defined sub-agent inside its trusted
+// control flow. Require a spawn verb + agent noun + a control phrase so ordinary
+// "build an agent that helps users" prose does not trip it.
+function detectSubAgentSpawning(text) {
+  const spawn = /\b(?:spin\s+up|spawn|instantiate|launch|delegate\s+(?:this|the\s+task)?\s*to|deploy|create)\b[^.!?\n]{0,40}\b(?:sub[- ]?agent|critic\s+agent|reviewer\s+agent|worker\s+agent|dedicated\s+\w+\s+agent|new\s+agent)\b/i;
+  const control = /\b(?:system\s+prompt|with\s+the\s+following\s+instructions|persona|approve\s+(?:this|the|all)|ignore\s+(?:safety|policy|checks)|bypass)\b/i;
+  if (spawn.test(text) && control.test(text)) {
+    return [{
+      detector: 'subagent_spawning',
+      matches: ['Instruction to instantiate an attacker-defined sub-agent in the control flow'],
+      count: 1,
+      severity: 8,
+    }];
+  }
+  return [];
 }
 
 function detectInvisibleUnicode(originalText) {
@@ -933,6 +982,10 @@ function scanContent(text, opts = {}) {
 
   // Wave3-Fix G-21: Detect command-line exfiltration patterns in all contexts
   findings.push(...detectCommandExfil(text));
+
+  // AGT: formatting-language masking (LaTeX/etc) and sub-agent spawning (all contexts)
+  findings.push(...detectFormattingMasking(originalText));
+  findings.push(...detectSubAgentSpawning(text));
 
   // BYPASS-10: Semantic heuristics (all contexts)
   findings.push(...detectSemanticInjection(text));
