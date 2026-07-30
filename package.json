@@ -7,12 +7,15 @@
     "shield": "cli/shield.js"
   },
   "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "echo 'no lint configured'",
     "test": "node test/run.js",
+    "mutation": "stryker run",
+    "check": "bun run typecheck && bun run lint",
     "test:semantic": "node test/run.js --semantic",
     "test:all": "node test/run.js --all",
     "test:detectors": "node --test test/detectors.test.js",
-    "scan": "node cli/shield.js scan-dir",
-    "lint": "echo 'no lint configured'"
+    "scan": "node cli/shield.js scan-dir"
   },
   "keywords": [
     "ai-security",
@@ -46,5 +49,11 @@
   },
   "optionalDependencies": {
     "@anthropic-ai/sdk": "^0.82.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@stryker-mutator/core": "^9.6.1",
+    "eslint": "^10.8.0",
+    "typescript-eslint": "^8.65.0"
   }
 }
