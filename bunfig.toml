@@ -1,0 +1,17 @@
+[test]
+# Measured from this repo's own coverage when the gauntlet was armed, minus a
+# 2-point margin for run-to-run noise. Raise it when the suite improves; never
+# lower it. Lowering this line is the only way coverage can regress, which is
+# the point.
+#
+# The table form, not the scalar `coverageThreshold = 0.59`: bun applies the
+# scalar to every file individually, so one thin module failed the whole run
+# while the project total (62% functions / 64% lines) was comfortably above the
+# bar - and it failed silently, printing "0 fail" and exiting 1 with no message.
+# Same number, applied the way the comment above always claimed it was.
+coverage = true
+
+[test.coverageThreshold]
+line = 0.59
+function = 0.59
+statement = 0.59
