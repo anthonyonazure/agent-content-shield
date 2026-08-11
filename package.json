@@ -48,7 +48,7 @@
     "js-yaml": "^4.3.1"
   },
   "optionalDependencies": {
-    "@anthropic-ai/sdk": "^0.91.1"
+    "@anthropic-ai/sdk": "^0.116.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
