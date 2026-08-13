@@ -152,6 +152,11 @@ semantic:
     - bash_output
     - general
     - pdf_read
+    # AGT Cognitive-State: memory writes carry latent-poisoning payloads; the
+    # generic content scanner must treat memory_write as a semantic-scan context.
+    # NOTE: the dedicated preMemoryGuard hook still runs the Python detector +
+    # composite check; wiring semanticScan into that hot path is tracked separately.
+    - memory_write
 
 # ── Wave10: Transport-Layer Defenses ───────────────────────────────
 # Based on "Your Agent Is Mine" (Liu et al., 2026) — defenses against
