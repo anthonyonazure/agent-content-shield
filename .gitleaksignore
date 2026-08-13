@@ -1,0 +1,11 @@
+# Verified false positive, excused by exact fingerprint.
+#
+# This repository IS a content/secret detector, and the flagged string lives in its
+# own test suite: a fixture written to look like a credential so the detector can
+# be tested against it. Flagging it is the scanner doing its job on a decoy.
+#
+# The entry below is commit:file:rule:line, so it excuses this one occurrence
+# in this one commit. A real credential added tomorrow still fails the gate.
+# Ignoring the file, or disabling the rule, would trade a false alarm for a
+# blind spot.
+4e42afeb59094ca4fa1797ff058b186636733c42:test_detectors.py:generic-api-key:151
