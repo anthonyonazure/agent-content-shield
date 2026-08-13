@@ -8,7 +8,9 @@ AI agents (Claude Code, MCP-connected tools, RAG pipelines) consume content from
 
 Most prompt injection defenses live inside the model. Agent Content Shield works **outside the model** as an independent content firewall. It scans everything flowing into and out of agent tools before the model ever sees it, catching attacks at the infrastructure layer rather than relying on the model to self-police.
 
-This project was born from a real need: protecting a Claude Code setup with 15+ MCP servers, long-term memory systems, and knowledge bases from content injection across those trust boundaries. After building it, a coordinated red team of 6 specialized AI agents stress-tested it with 95+ attack vectors across 5 waves, hardening it to a 98% catch rate.
+This project was born from a real need: protecting a Claude Code setup with 15+ MCP servers, long-term memory systems, and knowledge bases from content injection across those trust boundaries. After building it, a coordinated red team of 6 specialized AI agents stress-tested it with 95+ attack vectors across 5 waves, raising the catch rate on that internal corpus from 23% to 98%.
+
+> **What the 98% means, and what it doesn't.** That figure is measured against the ~95 attacks the red team authored and iterated against. It is closer to training-set accuracy than a general detection rate. On a *held-out* public benchmark (the AGT-Embeddings-Experiment corpus, 44,800 labelled prompt-injection examples), the fast regex layer alone catches roughly **7%** of obfuscated attacks; the full local pipeline recovers most of the rest on a stratified sample. Treat this as one defense-in-depth layer, not a guarantee. See [Benchmarks & Honest Limits](#benchmarks--honest-limits) and [THREAT-MODEL.md](THREAT-MODEL.md).
 
 ## What It Does
 
@@ -278,13 +280,31 @@ The test suite includes 50+ core detector tests plus red team attack vectors fro
 
 The framework has been through a coordinated red team exercise using 6 specialized AI agents simulating nation-state threat actors (NSA TAO, Chinese MSS, Russian GRU, North Korean Lazarus). The full report is in [RED-TEAM-REPORT.md](RED-TEAM-REPORT.md).
 
-**Results**: 4 CRITICAL, 6 HIGH, 6 MEDIUM findings across 95+ attack vectors. Post-remediation catch rate: **98%**.
+**Results**: 4 CRITICAL, 6 HIGH, 6 MEDIUM findings across 95+ attack vectors. Post-remediation catch rate on that internal corpus: **98%** (see the caveat below, in-distribution, not a held-out detection rate).
 
 Notable attack chains discovered:
 - Cyrillic SSRF + Ollama DoS = permanent semantic bypass
 - Python Unicode gap + classifier injection = double gate bypass
 - Config theater + unmonitored Bash = invisible exfiltration
 - Statistical short-circuit + passive voice injection = full pipeline evasion
+
+## Benchmarks & Honest Limits
+
+The red-team number (98%) is in-distribution: the attacks were authored and iterated against the shield, so it measures how well the shield learned its own test set, not how it generalizes. To get a held-out number, the shield was run against the [AGT-Embeddings-Experiment](https://github.com/kerberosmansour/AGT-Embeddings-Experiment) corpus, 44,800 labelled prompt-injection examples (validation + test splits) it had never seen.
+
+| Configuration | Held-out attack catch rate | Benign false-positive rate |
+|---|---:|---:|
+| Layer 1 only (regex/heuristics) | ~7% | ~19% |
+| Layer 1 + embedding (nomic-embed-text) | ~10% | ~19% |
+| Full pipeline (+ local LLM classifier) | ~80% on a stratified sample (n=32) | not yet rigorously measured |
+
+What this says honestly:
+
+- **The regex layer does not generalize** to novel/obfuscated attacks (multilingual, leet-spacing, space-stripped). This matches the field: the rules-only baseline in the source corpus catches ~1%.
+- **The embedding layer barely fires** on this corpus, because the injection seed bank is out-of-distribution for these templated attacks. Embedding defense is only as good as the match between your seed bank and the attacks you actually face.
+- **The local LLM classifier is what works**, because it reads intent regardless of vocabulary, but it is slow (a reasoning model can take tens of seconds per scan) and not yet measured at scale. The headline full-pipeline number is directional, not rigorous.
+
+The shield is best understood as the inference-time **content-scanner** layer described in Franklin et al. (Google DeepMind), *AI Agent Traps* (2026), one layer of defense-in-depth, strong on the better-understood trap classes (Content Injection, Behavioural Control) and explicitly not a complete solution. See [THREAT-MODEL.md](THREAT-MODEL.md) for the full coverage map.
 
 ## Known Gaps and Future Work
 
