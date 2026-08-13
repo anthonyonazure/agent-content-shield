@@ -2,8 +2,24 @@
   "$schema": "https://raw.githubusercontent.com/stryker-mutator/stryker-js/master/packages/api/schema/stryker-schema.json",
   "testRunner": "command",
   "commandRunner": {
-    "command": "bun test"
+    "command": "bun run test"
   },
+  "mutate": [
+    "adapters/claude-code/hooks.js",
+    "core/detectors.js",
+    "core/escalation-tracker.js",
+    "core/nli-classifier.js",
+    "core/package-integrity.js",
+    "core/post-flight.js",
+    "core/provider-signature.js",
+    "core/response-consistency.js",
+    "core/response-hash-log.js",
+    "core/router-trust.js",
+    "core/scanner.js",
+    "core/semantic-detector.js",
+    "core/yolo-detector.js",
+    "index.js"
+  ],
   "reporters": [
     "progress",
     "clear-text"
